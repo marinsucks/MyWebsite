@@ -36,7 +36,7 @@
           "MLOps"
         ]
       },
-      "summary": "Travail DevOps et full-stack sur un SaaS d’analyse documentaire et de détection de fraude : infrastructure GPU auto-hébergée pour l’inférence IA, API, CI/CD, tests et documentation technique.",
+      "summary": "Finovox est un SaaS spécialisé dans la détection de fraude par IA. Depuis 2025, j'en maintiens l'infrastructure, développe les pipelines CI/CD et assure la sécurité.",
       "description": "Périmètre de production couvrant Kubernetes, l’infrastructure cloud, les contrats backend, les outils de validation et les workflows développeur.",
       "link": "https://finovox.com",
       "milestones": [

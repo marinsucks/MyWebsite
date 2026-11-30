@@ -28,7 +28,7 @@
         "technical": ["Kubernetes", "GCP", "Python"],
         "thematical": ["DevOps", "Full-stack", "MLOps"]
       },
-      "summary": "DevOps and full-stack work on a document-analysis and fraud-detection SaaS: self-hosted GPU infrastructure for AI inference, APIs, CI/CD, testing, and technical documentation.",
+      "summary": "Finovox is an AI-powered document fraud detection SaaS. Since 2025, I maintain its infrastructure, develop the CI/CD pipeline and administer its security.",
       "description": "Production scope across Kubernetes, cloud infrastructure, backend contracts, validation tooling, and developer workflows.",
       "link": "https://finovox.com",
       "milestones": [
