@@ -51,4 +51,15 @@ jobs:
     - name: Enable auto-merge for all Dependabot updates
       # master requires all four test jobs on the PR's latest commit. GitHub
       # waits for those requirements; never use --admin to bypass them.
-      run: gh pr merge "$PR_URL" --auto --squash --match-head-commit "$PR_HEAD_SHA"
+      run: |
+        if gh pr merge "$PR_URL" --auto --squash --match-head-commit "$PR_HEAD_SHA"; then
+          exit 0
+        fi
+        # GitHub can reject enabling auto-merge when the PR becomes ready
+        # between API calls. A normal merge still enforces required checks.
+        state=$(gh pr view "$PR_URL" --json state,mergeStateStatus --jq 'if .state == "MERGED" then "MERGED" else .mergeStateStatus end')
+        case "$state" in
+          MERGED) exit 0 ;;
+          CLEAN) gh pr merge "$PR_URL" --squash --match-head-commit "$PR_HEAD_SHA" ;;
+          *) exit 1 ;;
+        esac
