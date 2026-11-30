@@ -49,6 +49,6 @@ jobs:
         done < "$RUNNER_TEMP/dependabot-files"
 
     - name: Enable auto-merge for all Dependabot updates
-      # master requires all four test jobs and an up-to-date branch. GitHub
+      # master requires all four test jobs on the PR's latest commit. GitHub
       # waits for those requirements; never use --admin to bypass them.
       run: gh pr merge "$PR_URL" --auto --squash --match-head-commit "$PR_HEAD_SHA"
