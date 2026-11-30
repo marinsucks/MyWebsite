@@ -1,0 +1,60 @@
+name: Dependabot auto-merge
+
+on:
+  pull_request_target:
+    branches: [ master ]
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependabot-auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  auto-merge:
+    if: >-
+      github.repository == 'marinsucks/MyWebsite' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_URL: ${{ github.event.pull_request.html_url }}
+      PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
+    # This privileged workflow never checks out or executes code from the PR.
+    steps:
+    - name: Verify Dependabot commits and read update metadata
+      id: metadata
+      uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3
+      with:
+        github-token: ${{ github.token }}
+
+    - name: Verify only npm manifests and lockfiles changed
+      if: >-
+        steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+        steps.metadata.outputs.update-type == 'version-update:semver-minor'
+      run: |
+        gh pr diff "$PR_URL" --name-only > "$RUNNER_TEMP/dependabot-files"
+        test -s "$RUNNER_TEMP/dependabot-files"
+        while IFS= read -r file; do
+          case "$file" in
+            api/package.json|api/package-lock.json|frontend/package.json|frontend/package-lock.json|e2e/package.json|e2e/package-lock.json) ;;
+            *) echo "::error::PR contains changes outside npm manifests and lockfiles"; exit 1 ;;
+          esac
+        done < "$RUNNER_TEMP/dependabot-files"
+
+    - name: Enable auto-merge for patch and minor updates
+      if: >-
+        steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
+        steps.metadata.outputs.update-type == 'version-update:semver-minor'
+      # master requires all four test jobs and an up-to-date branch. GitHub
+      # waits for those requirements; never use --admin to bypass them.
+      run: gh pr merge "$PR_URL" --auto --squash --match-head-commit "$PR_HEAD_SHA"
