@@ -6,6 +6,7 @@ import { createTurnstileVerifier } from '../../api/src/services/turnstile.servic
 import validateContactBody from 'contact-body-validator';
 
 const defaultHostname = 'dev.marinbecker.me';
+const productionHostnames = ['marinbecker.me', 'www.marinbecker.me', 'v2.marinbecker.me'];
 const contactEmail = 'contact@marinbecker.me';
 const maxBodyBytes = 16 * 1024;
 const contactWindowSeconds = 15 * 60;
@@ -113,9 +114,11 @@ export default {
 			if (request.method === 'GET') return json({ status: 'ok', environment: env.SITE_ENVIRONMENT ?? 'dev', revision: __DEV_COMMIT_SHA__ });
 		}
 
-		if (path === '/api/contact' && request.method === 'POST' && url.hostname === hostname) {
+		const acceptsContact = url.hostname === hostname ||
+			(env.SITE_ENVIRONMENT === 'production' && productionHostnames.includes(url.hostname));
+		if (path === '/api/contact' && request.method === 'POST' && acceptsContact) {
 			try {
-				return await postContact(request, env, hostname);
+				return await postContact(request, env, url.hostname);
 			} catch (error) {
 				if (error instanceof RequestError) return json({ error: error.response }, error.status);
 				if (error instanceof InvalidContactPayloadError) return json({ error: badRequest }, 400);

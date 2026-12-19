@@ -52,7 +52,7 @@ test('only API requests invoke the Worker and health identifies the build', asyn
 	assert.equal((await worker.fetch(new Request(`${baseUrl}/api/invalid`))).status, 404);
 });
 
-test('the production deployment accepts only its configured contact hostname', async (t) => {
+test('production accepts its contact hostnames and requires a challenge from the requesting hostname', async (t) => {
 	const hostname = 'mywebsite-prod.pages.dev';
 	const origin = `https://${hostname}`;
 	const env = { ...contactEnvironment(t), CONTACT_HOSTNAME: hostname, SITE_ENVIRONMENT: 'production' };
@@ -60,14 +60,15 @@ test('the production deployment accepts only its configured contact hostname', a
 	assert.equal((await health.json()).environment, 'production');
 	assert.equal((await postContact(contactSubmission, env)).status, 404);
 
-	const provider = t.mock.method(globalThis, 'fetch', async () =>
-		Response.json({ success: true, hostname: 'dev.marinbecker.me', action: 'contact' }));
-	assert.equal((await postContact(contactSubmission, env, origin)).status, 403);
-	assert.equal(provider.mock.callCount(), 1);
-	provider.mock.mockImplementation(async (target) => new URL(target).hostname === 'challenges.cloudflare.com'
-		? Response.json({ success: true, hostname, action: 'contact' })
+	let challengeHostname = hostname;
+	t.mock.method(globalThis, 'fetch', async (target) => new URL(target).hostname === 'challenges.cloudflare.com'
+		? Response.json({ success: true, hostname: challengeHostname, action: 'contact' })
 		: Response.json({ data: [{ id: 'notice' }, { id: 'confirmation' }] }));
+	assert.equal((await postContact(contactSubmission, env, 'https://marinbecker.me')).status, 403);
 	assert.equal((await postContact(contactSubmission, env, origin)).status, 202);
+	challengeHostname = 'marinbecker.me';
+	assert.equal((await postContact(contactSubmission, env, 'https://marinbecker.me')).status, 202);
+	assert.equal((await postContact(contactSubmission, contactEnvironment(t), 'https://marinbecker.me')).status, 404);
 });
 
 test('contact requires valid Turnstile and submits both real-format emails through Resend', async (t) => {
