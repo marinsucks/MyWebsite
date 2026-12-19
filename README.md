@@ -22,7 +22,7 @@ Contact uses Cloudflare's development test widget when `VITE_TURNSTILE_SITE_KEY`
 | Production | `main` | `mywebsite-prod` | <https://marinbecker.me> |
 | Development | `dev` | `mywebsite-dev` | <https://dev.marinbecker.me> |
 
-Both projects build from the repository root with `bash cloudflare/dev/build.sh` and publish `frontend/dist`. The build installs from the npm lockfiles, checks the code and bundles `_worker.js`. `_routes.json` sends `/api` and `/api/*` to the Worker. Pages serves the HTML, JavaScript, CSS, fonts and images directly. React Router handles page navigation. The production aliases `www` and `v2` use the same project.
+Both projects build from the repository root with `bash cloudflare/dev/build.sh` and publish `frontend/dist`. The build installs from the npm lockfiles, checks the code and bundles `_worker.js`. `_routes.json` sends `/api` and `/api/*` to the Worker. Pages serves the HTML, JavaScript, CSS and images directly. The browser loads Geologica, Nunito and JetBrains Mono from Google Fonts. React Router handles page navigation. The production aliases `www` and `v2` use the same project.
 
 Squarespace is the domain registrar. Cloudflare hosts the authoritative DNS, signs its records with DNSSEC and manages the public HTTPS certificates. The historical `v1.marinbecker.me` site still runs on Scaleway. Its static files are in `frontend/dist_v1`.
 
