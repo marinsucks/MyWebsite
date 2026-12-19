@@ -4,6 +4,8 @@
 	"intro": "Un projet, une opportunité ou simplement une bonne question ? Envoyez-moi un message et je vous répondrai dès que possible.",
 	"addressLabel": "Adresse de contact publique",
 	"formLabel": "Formulaire de contact",
+	"testNotice": "Ce formulaire sert aux tests. Utilisez des données fictives. Aucun e-mail ne sera envoyé.",
+	"testSuccess": "Message de test accepté.",
 	"fields": {
 		"name": {
 			"label": "Nom",

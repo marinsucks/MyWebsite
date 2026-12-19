@@ -68,6 +68,35 @@ the full SVG paths in JavaScript or downloading the original portrait. Conversio
 is not part of installation or CI and adds no application dependency. The offline
 browser tests enforce a 260 KB budget for both homepage images on a 390px, 2x screen.
 
+## Dev and test on Cloudflare Pages
+
+Pushes to `dev` build and test the Pages bundle. The Pages GitHub integration
+deploys the branch from a dedicated Pages project. Once DNS is in place, the
+GitHub `dev` environment verifies the site and checks that `/api/health`
+reports the deployed commit. The contact form uses sample submissions and
+simulates delivery. Static requests are served directly by Pages. Only `/api`
+and `/api/*` invoke the Worker.
+
+In the personal Cloudflare account, create a **Pages** project with Git
+integration for `marinsucks/MyWebsite` (suggested name `mywebsite-dev`). Use
+these settings:
+
+| Setting | Value |
+| --- | --- |
+| Production branch in this Pages project | `dev` |
+| Preview deployments | Disabled |
+| Framework preset | None |
+| Root directory | Repository root (leave blank) |
+| Build command | `bash cloudflare/dev/build.sh` |
+| Build output directory | `frontend/dist` |
+| Build variable | `SKIP_DEPENDENCY_INSTALL=1` |
+
+In **Pages → Custom domains**, add `dev.marinbecker.me`. Then in **Squarespace →
+Domains → marinbecker.me → DNS Settings**, add a `CNAME` with host `dev` and
+the Pages project's assigned `*.pages.dev` hostname as the value. After
+Cloudflare shows the domain as active, re-run the latest **Dev deployment checks**
+workflow to record the first verified deployment in GitHub.
+
 ## Deployment
 
 ```bash

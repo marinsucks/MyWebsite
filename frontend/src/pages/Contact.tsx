@@ -19,6 +19,7 @@ type FormState = {
 type SubmissionStatus = "idle" | "submitting" | "success" | "error";
 
 const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA";
+const isTestContact = import.meta.env.VITE_CONTACT_TEST_MODE === "true";
 const initialForm: FormState = {
 	name: "",
 	email: "",
@@ -146,6 +147,7 @@ const Contact: React.FC = () => {
 					aria-label={t("formLabel")}
 					className="relative rounded-2xl border border-secondary bg-background/90 p-6 shadow-sm backdrop-blur-sm sm:p-8"
 				>
+					{isTestContact && <p className="mb-6 text-sm text-primary">{t("testNotice")}</p>}
 					<div className="grid gap-6 sm:grid-cols-2">
 						<label className="font-title font-semibold text-text">
 							{t("fields.name.label")}
@@ -268,8 +270,8 @@ const Contact: React.FC = () => {
 						<div aria-live="polite" className="mt-4">
 							{status === "success" && (
 								<div className="rounded-lg border border-primary/40 bg-primary/10 px-4 py-3 text-primary" role="status">
-									<p className="font-title font-bold">{t("success.title")}</p>
-									<p className="mt-1 text-sm">{t("success.body")}</p>
+									<p className="font-title font-bold">{t(isTestContact ? "testSuccess" : "success.title")}</p>
+									{!isTestContact && <p className="mt-1 text-sm">{t("success.body")}</p>}
 								</div>
 							)}
 							{status === "error" && (
@@ -286,9 +288,7 @@ const Contact: React.FC = () => {
 					)}
 
 					<div className="mt-4 flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
-						<p className="max-w-sm text-xs leading-relaxed text-primary/70">
-							{t("privacy")}
-						</p>
+						{!isTestContact && <p className="max-w-sm text-xs leading-relaxed text-primary/70">{t("privacy")}</p>}
 						<button
 							type="submit"
 							disabled={isSubmitting || !turnstileToken || !siteKey}

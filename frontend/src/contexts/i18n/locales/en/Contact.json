@@ -4,6 +4,8 @@
 	"intro": "Have a project, an opportunity, or just a good question? Send me a message and I'll get back to you as soon as I can.",
 	"addressLabel": "Public contact address",
 	"formLabel": "Contact form",
+	"testNotice": "This form is for testing. Use sample information. No email will be sent.",
+	"testSuccess": "Test submission accepted.",
 	"fields": {
 		"name": {
 			"label": "Name",

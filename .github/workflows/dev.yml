@@ -1,0 +1,66 @@
+name: Dev deployment checks
+
+on:
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dev-deployment
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and test the Pages bundle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      dns_configured: ${{ steps.dns.outputs.configured }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build site and test the API
+        run: bash cloudflare/dev/build.sh
+      - name: Check whether Squarespace points to Pages
+        id: dns
+        run: |
+          target=$(dig +short dev.marinbecker.me CNAME)
+          if [[ "$target" == *.pages.dev. ]]; then
+            echo 'configured=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'configured=false' >> "$GITHUB_OUTPUT"
+            echo '::notice::The HTTPS check will run once the dev CNAME points to Cloudflare Pages.'
+          fi
+
+  verify:
+    name: Verify the Cloudflare deployment
+    needs: build
+    if: needs.build.outputs.dns_configured == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment:
+      name: dev
+      url: https://dev.marinbecker.me
+    steps:
+      - name: Wait for this commit and verify the site
+        env:
+          DEV_URL: ${{ vars.DEV_URL }}
+        run: |
+          for attempt in {1..30}; do
+            if curl --fail --silent --max-time 8 "$DEV_URL/api/health" |
+              jq -e --arg revision "$GITHUB_SHA" \
+                '.status == "ok" and .environment == "dev" and .revision == $revision' >/dev/null; then
+              curl --fail --silent --show-error --max-time 15 "$DEV_URL/" >/dev/null
+              curl --fail --silent --show-error --max-time 15 "$DEV_URL/contact" >/dev/null
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Cloudflare Pages did not serve $GITHUB_SHA on $DEV_URL before the deadline."
+          exit 1
