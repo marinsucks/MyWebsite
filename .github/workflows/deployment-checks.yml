@@ -1,0 +1,47 @@
+name: Deployment checks
+
+on:
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deployment-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verify the Cloudflare deployment
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    environment:
+      name: ${{ github.ref_name }}
+      url: ${{ steps.target.outputs.url }}
+    env:
+      DEPLOYMENT_URL: ${{ vars.DEPLOYMENT_URL || vars.DEV_URL }}
+      SITE_ENVIRONMENT: ${{ github.ref_name == 'main' && 'production' || 'dev' }}
+    steps:
+      - name: Read the deployment URL
+        id: target
+        run: |
+          if [[ "$DEPLOYMENT_URL" != https://* ]]; then
+            echo '::error::Set the environment variable DEPLOYMENT_URL to the HTTPS site URL.'
+            exit 1
+          fi
+          echo "url=$DEPLOYMENT_URL" >> "$GITHUB_OUTPUT"
+      - name: Wait for this commit and verify the site
+        run: |
+          for attempt in {1..30}; do
+            if curl --fail --silent --max-time 8 "$DEPLOYMENT_URL/api/health" |
+              jq -e --arg revision "$GITHUB_SHA" --arg environment "$SITE_ENVIRONMENT" \
+                '.status == "ok" and .environment == $environment and .revision == $revision' >/dev/null; then
+              curl --fail --silent --show-error --max-time 15 "$DEPLOYMENT_URL/" >/dev/null
+              curl --fail --silent --show-error --max-time 15 "$DEPLOYMENT_URL/contact" >/dev/null
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Cloudflare Pages did not serve $GITHUB_SHA on $DEPLOYMENT_URL before the deadline."
+          exit 1

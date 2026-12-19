@@ -5,7 +5,7 @@ import { createContactService } from '../../api/src/services/contact.service.ts'
 import { createTurnstileVerifier } from '../../api/src/services/turnstile.service.ts';
 import validateContactBody from 'contact-body-validator';
 
-const hostname = 'dev.marinbecker.me';
+const defaultHostname = 'dev.marinbecker.me';
 const contactEmail = 'contact@marinbecker.me';
 const maxBodyBytes = 16 * 1024;
 const contactWindowSeconds = 15 * 60;
@@ -75,7 +75,7 @@ class RequestError extends Error {
 	}
 }
 
-async function postContact(request, env) {
+async function postContact(request, env, hostname) {
 	const ip = request.headers.get('CF-Connecting-IP');
 	if (!ip || !env.CONTACT_LIMITS || !env.CONTACT_RATE_LIMIT_KEY || !env.RESEND_API_KEY ||
 		!env.TURNSTILE_SECRET_KEY || /^[123]x0{8}/.test(env.TURNSTILE_SECRET_KEY)) {
@@ -102,19 +102,20 @@ async function postContact(request, env) {
 }
 
 export default {
-	async fetch(request, env) {
+	async fetch(request, env = {}) {
 		const url = new URL(request.url);
 		const path = url.pathname.replace(/\/$/, '');
+		const hostname = env.CONTACT_HOSTNAME ?? defaultHostname;
 		if (path !== '/api' && !path.startsWith('/api/')) return env.ASSETS.fetch(request);
 
 		if (path === '/api/health') {
 			if (request.method === 'HEAD') return new Response(null, { headers: { ...apiHeaders, 'Content-Type': 'application/json' } });
-			if (request.method === 'GET') return json({ status: 'ok', environment: 'dev', revision: __DEV_COMMIT_SHA__ });
+			if (request.method === 'GET') return json({ status: 'ok', environment: env.SITE_ENVIRONMENT ?? 'dev', revision: __DEV_COMMIT_SHA__ });
 		}
 
 		if (path === '/api/contact' && request.method === 'POST' && url.hostname === hostname) {
 			try {
-				return await postContact(request, env);
+				return await postContact(request, env, hostname);
 			} catch (error) {
 				if (error instanceof RequestError) return json({ error: error.response }, error.status);
 				if (error instanceof InvalidContactPayloadError) return json({ error: badRequest }, 400);

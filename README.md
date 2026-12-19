@@ -80,6 +80,16 @@ Worker uses D1 to enforce three attempts per IP per 15-minute window. Static
 requests are served directly by Pages, and only `/api` and `/api/*` invoke the
 Worker.
 
+The default branch `main` deploys the same bundle to the `mywebsite-prod` Pages
+project at `https://mywebsite-prod.pages.dev`. The project has its own Turnstile
+widget, D1 database and rate-limit secret. Its `CONTACT_HOSTNAME` binding matches
+that Pages hostname and `SITE_ENVIRONMENT` is `production`. The GitHub `main`
+environment has `DEPLOYMENT_URL` set to the Pages URL for deployment checks.
+
+`marinbecker.me` continues to use the server deployment from `master` during the
+Cloudflare verification. The Pages project serves its temporary hostname with
+`noindex` until the public domain is moved.
+
 In the personal Cloudflare account, create a **Pages** project with Git
 integration for `marinsucks/MyWebsite` (suggested name `mywebsite-dev`). Use
 these settings:

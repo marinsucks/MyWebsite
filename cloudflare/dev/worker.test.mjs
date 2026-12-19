@@ -31,10 +31,10 @@ function contactEnvironment(t) {
 	};
 }
 
-function postContact(body, env, ip = '192.0.2.1') {
-	return worker.fetch(new Request(`${baseUrl}/api/contact`, {
+function postContact(body, env, origin = baseUrl) {
+	return worker.fetch(new Request(`${origin}/api/contact`, {
 		method: 'POST',
-		headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip },
+		headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '192.0.2.1' },
 		body: JSON.stringify(body),
 	}), env);
 }
@@ -50,6 +50,24 @@ test('only API requests invoke the Worker and health identifies the build', asyn
 	assert.equal(body.environment, 'dev');
 	assert.match(body.revision, /^[0-9a-f]{40}$/);
 	assert.equal((await worker.fetch(new Request(`${baseUrl}/api/invalid`))).status, 404);
+});
+
+test('the production deployment accepts only its configured contact hostname', async (t) => {
+	const hostname = 'mywebsite-prod.pages.dev';
+	const origin = `https://${hostname}`;
+	const env = { ...contactEnvironment(t), CONTACT_HOSTNAME: hostname, SITE_ENVIRONMENT: 'production' };
+	const health = await worker.fetch(new Request(`${origin}/api/health`), env);
+	assert.equal((await health.json()).environment, 'production');
+	assert.equal((await postContact(contactSubmission, env)).status, 404);
+
+	const provider = t.mock.method(globalThis, 'fetch', async () =>
+		Response.json({ success: true, hostname: 'dev.marinbecker.me', action: 'contact' }));
+	assert.equal((await postContact(contactSubmission, env, origin)).status, 403);
+	assert.equal(provider.mock.callCount(), 1);
+	provider.mock.mockImplementation(async (target) => new URL(target).hostname === 'challenges.cloudflare.com'
+		? Response.json({ success: true, hostname, action: 'contact' })
+		: Response.json({ data: [{ id: 'notice' }, { id: 'confirmation' }] }));
+	assert.equal((await postContact(contactSubmission, env, origin)).status, 202);
 });
 
 test('contact requires valid Turnstile and submits both real-format emails through Resend', async (t) => {
