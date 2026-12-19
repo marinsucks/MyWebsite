@@ -73,9 +73,12 @@ browser tests enforce a 260 KB budget for both homepage images on a 390px, 2x sc
 Pushes to `dev` build and test the Pages bundle. The Pages GitHub integration
 deploys the branch from a dedicated Pages project. Once DNS is in place, the
 GitHub `dev` environment verifies the site and checks that `/api/health`
-reports the deployed commit. The contact form uses sample submissions and
-simulates delivery. Static requests are served directly by Pages. Only `/api`
-and `/api/*` invoke the Worker.
+reports the deployed commit. The contact form verifies Turnstile for
+`dev.marinbecker.me` and sends the notification and visitor confirmation through
+Resend. Both environments use the same schema and email templates. The Pages
+Worker uses D1 to enforce three attempts per IP per 15-minute window. Static
+requests are served directly by Pages, and only `/api` and `/api/*` invoke the
+Worker.
 
 In the personal Cloudflare account, create a **Pages** project with Git
 integration for `marinsucks/MyWebsite` (suggested name `mywebsite-dev`). Use
@@ -90,6 +93,15 @@ these settings:
 | Build command | `bash cloudflare/dev/build.sh` |
 | Build output directory | `frontend/dist` |
 | Build variable | `SKIP_DEPENDENCY_INSTALL=1` |
+| Build variable | `VITE_TURNSTILE_SITE_KEY` for the dev widget |
+| Encrypted variables | `TURNSTILE_SECRET_KEY`, `RESEND_API_KEY`, `CONTACT_RATE_LIMIT_KEY` |
+| D1 binding | `CONTACT_LIMITS` bound to `mywebsite-dev-contact` |
+
+Use a dedicated Turnstile widget for `dev.marinbecker.me`. Initialize the D1
+database with `cloudflare/dev/contact-rate-limit.sql`. Store the Turnstile and
+Resend credentials in the Pages project. Use a random secret for
+`CONTACT_RATE_LIMIT_KEY` to pseudonymize IP addresses in the D1 counters.
+Cloudflare calls Turnstile and Resend over HTTPS.
 
 In **Pages → Custom domains**, add `dev.marinbecker.me`. Then in **Squarespace →
 Domains → marinbecker.me → DNS Settings**, add a `CNAME` with host `dev` and

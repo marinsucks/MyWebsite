@@ -1,59 +1,135 @@
-const revision = "__DEV_COMMIT_SHA__";
+import { acceptContact } from '../../api/src/controllers/contact.controller.ts';
+import { createContactEmailSender } from '../../api/src/services/contact-email.service.ts';
+import { ContactServiceUnavailableError, InvalidChallengeError, InvalidContactPayloadError } from '../../api/src/services/contact.errors.ts';
+import { createContactService } from '../../api/src/services/contact.service.ts';
+import { createTurnstileVerifier } from '../../api/src/services/turnstile.service.ts';
+import validateContactBody from 'contact-body-validator';
+
+const hostname = 'dev.marinbecker.me';
+const contactEmail = 'contact@marinbecker.me';
 const maxBodyBytes = 16 * 1024;
-const apiHeaders = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" };
+const contactWindowSeconds = 15 * 60;
+const contactWindowLimit = 3;
+const apiHeaders = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' };
+const badRequest = { code: 'BAD_REQUEST', message: 'The request is invalid.' };
+
+function json(body, status = 200) {
+	return Response.json(body, { status, headers: apiHeaders });
+}
+
+async function checkRateLimit(database, secret, ip) {
+	const encoder = new TextEncoder();
+	const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+	const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(ip));
+	const visitor = btoa(String.fromCharCode(...new Uint8Array(signature)));
+	const now = Math.floor(Date.now() / 1000);
+	const results = await database.batch([
+		database.prepare(`
+			INSERT INTO contact_rate_limits (visitor, expires_at, attempts)
+			VALUES (?1, ?2, 1)
+			ON CONFLICT(visitor) DO UPDATE SET
+				expires_at = CASE WHEN expires_at <= ?3 THEN excluded.expires_at ELSE expires_at END,
+				attempts = CASE WHEN expires_at <= ?3 THEN 1 ELSE attempts + 1 END
+			WHERE expires_at <= ?3 OR attempts < ?4
+			RETURNING attempts
+		`).bind(visitor, now + contactWindowSeconds, now, contactWindowLimit),
+		database.prepare(`
+			DELETE FROM contact_rate_limits WHERE visitor IN (
+				SELECT visitor FROM contact_rate_limits WHERE expires_at <= ? LIMIT 10
+			)
+		`).bind(now),
+	]);
+	return results[0].results.length === 1;
+}
 
 async function readContact(request) {
-	const contentType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
-	if (contentType !== "application/json" || !request.body) return;
+	const type = request.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+	if (type !== 'application/json') throw new RequestError(415, badRequest);
+	if (!request.body) throw new RequestError(400, badRequest);
 
 	const reader = request.body.getReader();
-	const decoder = new TextDecoder("utf-8", { fatal: true });
+	const decoder = new TextDecoder('utf-8', { fatal: true });
 	let size = 0;
-	let body = "";
+	let text = '';
 	try {
 		while (true) {
 			const { done, value } = await reader.read();
-			if (done) return JSON.parse(body + decoder.decode());
+			if (done) return JSON.parse(text + decoder.decode());
 			size += value.byteLength;
-			if (size > maxBodyBytes) return;
-			body += decoder.decode(value, { stream: true });
+			if (size > maxBodyBytes) throw new RequestError(413, badRequest);
+			text += decoder.decode(value, { stream: true });
 		}
-	} catch {
-		return;
+	} catch (error) {
+		if (error instanceof RequestError) throw error;
+		throw new RequestError(400, badRequest);
 	} finally {
 		await reader.cancel().catch(() => {});
 	}
 }
 
-function isContactSubmission(body) {
-	if (!body || typeof body !== "object" || Array.isArray(body)) return false;
+class RequestError extends Error {
+	constructor(status, response) {
+		super(response.message);
+		this.status = status;
+		this.response = response;
+	}
+}
 
-	const { name, email, subject, message, turnstileToken, submissionId } = body;
-	return typeof name === "string" && name.trim().length >= 2 && name.length <= 80 &&
-		typeof email === "string" && email.length <= 254 && /^[^\s@]+@[^\s@]+$/.test(email.trim()) &&
-		typeof subject === "string" && subject.trim().length >= 3 && subject.length <= 120 &&
-		typeof message === "string" && message.trim().length >= 1 && message.length <= 5000 &&
-		typeof turnstileToken === "string" && turnstileToken.length > 0 && turnstileToken.length <= 2048 &&
-		typeof submissionId === "string" && /^[\da-f]{8}-[\da-f]{4}-[1-8][\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(submissionId);
+async function postContact(request, env) {
+	const ip = request.headers.get('CF-Connecting-IP');
+	if (!ip || !env.CONTACT_LIMITS || !env.CONTACT_RATE_LIMIT_KEY || !env.RESEND_API_KEY ||
+		!env.TURNSTILE_SECRET_KEY || /^[123]x0{8}/.test(env.TURNSTILE_SECRET_KEY)) {
+		throw new ContactServiceUnavailableError('Contact bindings are incomplete.');
+	}
+
+	let rateAllowed;
+	try {
+		rateAllowed = await checkRateLimit(env.CONTACT_LIMITS, env.CONTACT_RATE_LIMIT_KEY, ip);
+	} catch (error) {
+		throw new ContactServiceUnavailableError('Contact rate limiter is unavailable.', { cause: error });
+	}
+	if (!rateAllowed) throw new RequestError(429, { code: 'RATE_LIMITED', message: 'The request is invalid.' });
+
+	const body = await readContact(request);
+	if (!validateContactBody(body)) throw new RequestError(400, badRequest);
+
+	const service = createContactService({
+		turnstile: createTurnstileVerifier({ secretKey: env.TURNSTILE_SECRET_KEY, allowedHostnames: [hostname] }),
+		emailSender: createContactEmailSender({ apiKey: env.RESEND_API_KEY, fromEmail: contactEmail, toEmail: contactEmail }),
+	});
+	await acceptContact(body, service, ip);
+	return json({ status: 'accepted' }, 202);
 }
 
 export default {
 	async fetch(request, env) {
-		const path = new URL(request.url).pathname.replace(/\/$/, "");
-		if (path !== "/api" && !path.startsWith("/api/")) return env.ASSETS.fetch(request);
+		const url = new URL(request.url);
+		const path = url.pathname.replace(/\/$/, '');
+		if (path !== '/api' && !path.startsWith('/api/')) return env.ASSETS.fetch(request);
 
-		if (path === "/api/health" && request.method === "GET") {
-			return Response.json({ status: "ok", environment: "dev", revision }, { headers: apiHeaders });
+		if (path === '/api/health') {
+			if (request.method === 'HEAD') return new Response(null, { headers: { ...apiHeaders, 'Content-Type': 'application/json' } });
+			if (request.method === 'GET') return json({ status: 'ok', environment: 'dev', revision: __DEV_COMMIT_SHA__ });
 		}
 
-		if (path === "/api/contact" && request.method === "POST") {
-			const body = await readContact(request);
-			if (!isContactSubmission(body)) {
-				return Response.json({ error: { code: "BAD_REQUEST" } }, { status: 400, headers: apiHeaders });
+		if (path === '/api/contact' && request.method === 'POST' && url.hostname === hostname) {
+			try {
+				return await postContact(request, env);
+			} catch (error) {
+				if (error instanceof RequestError) return json({ error: error.response }, error.status);
+				if (error instanceof InvalidContactPayloadError) return json({ error: badRequest }, 400);
+				if (error instanceof InvalidChallengeError) {
+					return json({ error: { code: 'CHALLENGE_FAILED', message: 'The anti-bot challenge is invalid or expired.' } }, 403);
+				}
+				if (error instanceof ContactServiceUnavailableError) {
+					console.error({ event: 'contact_unavailable', reason: error.message });
+					return json({ error: { code: 'CONTACT_UNAVAILABLE', message: 'The contact service is temporarily unavailable.' } }, 503);
+				}
+				console.error({ event: 'contact_internal_error' });
+				return json({ error: { code: 'INTERNAL_SERVER_ERROR', message: 'An unexpected error occurred.' } }, 500);
 			}
-			return Response.json({ status: "accepted", delivery: "simulated" }, { status: 202, headers: apiHeaders });
 		}
 
-		return Response.json({ error: { code: "NOT_FOUND" } }, { status: 404, headers: apiHeaders });
+		return json({ error: { code: 'NOT_FOUND', message: `Route ${request.method} ${url.pathname} was not found.` } }, 404);
 	},
 };

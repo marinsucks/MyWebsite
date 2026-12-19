@@ -8,12 +8,21 @@ if [[ ! "$revision" =~ ^[0-9a-f]{40}$ ]]; then
   exit 1
 fi
 
-export VITE_CONTACT_TEST_MODE=true
-export VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA
+test_site_key=1x00000000000000000000AA
+if [[ "${CF_PAGES:-}" == 1 ]]; then
+  if [[ ! "${VITE_TURNSTILE_SITE_KEY:-}" =~ ^0x[[:alnum:]_-]+$ ]]; then
+    echo "Set the dev Turnstile site key before deploying to Pages." >&2
+    exit 1
+  fi
+else
+  export VITE_TURNSTILE_SITE_KEY="${VITE_TURNSTILE_SITE_KEY:-$test_site_key}"
+fi
 
+npm ci --prefix api --no-audit --no-fund
 npm ci --prefix frontend --no-audit --no-fund
+npm --prefix api run type-check
 npm --prefix frontend run lint
 npm --prefix frontend run build
 cp cloudflare/dev/_routes.json cloudflare/dev/_headers frontend/dist/
-sed "s/__DEV_COMMIT_SHA__/$revision/" cloudflare/dev/worker.mjs > frontend/dist/_worker.js
+node cloudflare/dev/build-worker.mjs "$revision"
 node --test cloudflare/dev/worker.test.mjs

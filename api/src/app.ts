@@ -5,7 +5,10 @@ import { env } from "./config/env.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import { notFoundHandler } from "./middleware/not-found-handler.js";
 import { registerRoutes } from "./routes/index.js";
+import { createContactEmailSender } from "./services/contact-email.service.js";
+import { createContactService } from "./services/contact.service.js";
 import type { ContactService } from "./services/contact.types.js";
+import { createTurnstileVerifier } from "./services/turnstile.service.js";
 
 interface AppDependencies {
 	contactService?: ContactService;
@@ -23,7 +26,17 @@ export const buildApp = async (
 	});
 
 	await app.register(rateLimit, { global: false });
-	registerRoutes(app, contactService);
+	registerRoutes(app, contactService ?? createContactService({
+		turnstile: createTurnstileVerifier({
+			secretKey: env.turnstileSecretKey,
+			allowedHostnames: env.turnstileAllowedHostnames,
+		}),
+		emailSender: createContactEmailSender({
+			apiKey: env.resendApiKey,
+			fromEmail: env.contactFromEmail,
+			toEmail: env.contactToEmail,
+		}),
+	}));
 	app.setNotFoundHandler(notFoundHandler);
 	app.setErrorHandler(errorHandler);
 
