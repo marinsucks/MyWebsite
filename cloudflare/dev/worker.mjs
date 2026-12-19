@@ -11,7 +11,11 @@ const contactEmail = 'contact@marinbecker.me';
 const maxBodyBytes = 16 * 1024;
 const contactWindowSeconds = 15 * 60;
 const contactWindowLimit = 3;
-const apiHeaders = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' };
+const apiHeaders = {
+	'Cache-Control': 'no-store',
+	'X-Content-Type-Options': 'nosniff',
+	'X-Robots-Tag': 'noindex, nofollow',
+};
 const badRequest = { code: 'BAD_REQUEST', message: 'The request is invalid.' };
 
 function json(body, status = 200) {
@@ -111,7 +115,7 @@ export default {
 
 		if (path === '/api/health') {
 			if (request.method === 'HEAD') return new Response(null, { headers: { ...apiHeaders, 'Content-Type': 'application/json' } });
-			if (request.method === 'GET') return json({ status: 'ok', environment: env.SITE_ENVIRONMENT ?? 'dev', revision: __DEV_COMMIT_SHA__ });
+			if (request.method === 'GET') return json({ status: 'ok', environment: env.SITE_ENVIRONMENT ?? 'dev', revision: __PAGES_COMMIT_SHA__ });
 		}
 
 		const acceptsContact = url.hostname === hostname ||

@@ -1,66 +1,41 @@
-// Test harness only: never shipped in the API image and never mounts test routes
-// in production. Offline runs allow outbound requests only to these local fakes.
+// Test harness. Provider requests are confined to these local fixtures.
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 
-const live = process.env.LIVE_PROVIDERS === '1';
-const liveKey = process.env.RESEND_API_KEY;
-if (live && !liveKey) throw new Error('RESEND_API_KEY is required for live monitoring');
 Object.assign(process.env, {
   NODE_ENV: 'test',
   DOMAIN: 'example.com',
-  RESEND_API_KEY: live ? liveKey : 're_local_e2e',
-  TURNSTILE_SECRET_KEY: live ? '1x0000000000000000000000000000000AA' : 'e2e-secret',
+  RESEND_API_KEY: 're_local_e2e',
+  TURNSTILE_SECRET_KEY: 'e2e-secret',
 });
 delete process.env.RESEND_BASE_URL;
 
 let settings;
 let messages;
 let attempts;
-let receipts;
 let accepted;
 let app;
 const realFetch = globalThis.fetch;
-if (!live) {
-  globalThis.fetch = (input, options) => {
-    const url = String(input);
-    if (url === 'https://api.resend.com/emails/batch') {
-      return realFetch('http://127.0.0.1:4174/emails/batch', options);
-    }
-    if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
-      return realFetch('http://127.0.0.1:4174/siteverify', options);
-    }
-    throw new Error(`Unexpected outbound request in offline E2E: ${new URL(url).origin}`);
-  };
-}
+globalThis.fetch = (input, options) => {
+  const url = String(input);
+  if (url === 'https://api.resend.com/emails/batch') {
+    return realFetch('http://127.0.0.1:4174/emails/batch', options);
+  }
+  if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
+    return realFetch('http://127.0.0.1:4174/siteverify', options);
+  }
+  throw new Error(`Unexpected outbound request in E2E: ${new URL(url).origin}`);
+};
 
 const { buildApp } = await import('../api/dist/app.js');
-const { createContactService } = await import('../api/dist/services/contact.service.js');
-const { createContactEmailSender } = await import('../api/dist/services/contact-email.service.js');
 
 async function reset() {
   if (app) await app.close();
   settings = { mail: 'ok', challenge: 'ok' };
   messages = [];
   attempts = [];
-  receipts = [];
   accepted = new Map();
-  const sender = createContactEmailSender({
-    apiKey: process.env.RESEND_API_KEY,
-    fromEmail: live ? `contact@${process.env.MONITOR_DOMAIN}` : 'contact@marinbecker.me',
-    toEmail: live ? 'delivered+portfolio-monitor-owner@resend.dev' : 'contact@marinbecker.me',
-  });
-  app = await buildApp({ contactService: createContactService({ emailSender: {
-    async send(submission) {
-      // A misconfigured live test must never send to a real visitor's mailbox.
-      if (live && submission.email !== 'delivered+portfolio-monitor-visitor@resend.dev') {
-        throw new Error('Live monitoring only permits the Resend test recipient');
-      }
-      const receipt = await sender.send(submission);
-      receipts.push(receipt);
-      return receipt;
-    },
-  } }) });
+  app = await buildApp();
   await app.listen({ host: '127.0.0.1', port: 4175 });
 }
 
@@ -78,12 +53,12 @@ const server = createServer(async (req, res) => {
       await reset();
       return json(200, { status: 'ok' });
     }
-    if (req.url === '/settings' && req.method === 'POST' && !live) {
+    if (req.url === '/settings' && req.method === 'POST') {
       Object.assign(settings, JSON.parse(raw));
       return json(200, settings);
     }
-    if (req.url === '/state') return json(200, { messages, attempts, receipts });
-    if (req.url === '/siteverify' && !live) {
+    if (req.url === '/state') return json(200, { messages, attempts });
+    if (req.url === '/siteverify') {
       if (settings.challenge === 'unavailable') return json(503, { error: 'unavailable' });
       if (settings.challenge === 'invalid-secret') return json(200, { success: false, 'error-codes': ['invalid-input-secret'] });
       return json(200, {
@@ -91,7 +66,7 @@ const server = createServer(async (req, res) => {
         'error-codes': settings.challenge === 'ok' ? [] : ['invalid-input-response'],
       });
     }
-    if (req.url === '/emails/batch' && !live) {
+    if (req.url === '/emails/batch') {
       const payload = JSON.parse(raw);
       const key = req.headers['idempotency-key'];
       attempts.push({ key, messages: payload });

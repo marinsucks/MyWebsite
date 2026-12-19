@@ -33,8 +33,7 @@ const toolsUrls = {
 	react: "https://react.dev/",
 	ts: "https://www.typescriptlang.org/",
 	tailwind: "https://tailwindcss.com/",
-	docker: "https://docs.docker.com/compose/",
-	caddy: "https://caddyserver.com/",
+	cloudflare: "https://pages.cloudflare.com/",
 	actions: "https://github.com/features/actions",
 	brain: "https://neurotorium.org/tool/brain-atlas/",
 };

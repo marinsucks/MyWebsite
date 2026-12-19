@@ -36,9 +36,9 @@ jobs:
           for attempt in {1..30}; do
             if curl --fail --silent --max-time 8 "$DEPLOYMENT_URL/api/health" |
               jq -e --arg revision "$GITHUB_SHA" --arg environment "$SITE_ENVIRONMENT" \
-                '.status == "ok" and .environment == $environment and .revision == $revision' >/dev/null; then
-              curl --fail --silent --show-error --max-time 15 "$DEPLOYMENT_URL/" >/dev/null
-              curl --fail --silent --show-error --max-time 15 "$DEPLOYMENT_URL/contact" >/dev/null
+                '.status == "ok" and .environment == $environment and .revision == $revision' >/dev/null &&
+              curl --fail --silent --show-error --max-time 15 "$DEPLOYMENT_URL/" >/dev/null &&
+              curl --fail --silent --show-error --max-time 15 "$DEPLOYMENT_URL/contact" >/dev/null; then
               exit 0
             fi
             sleep 10

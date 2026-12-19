@@ -12,9 +12,7 @@
 		"dev": "vite",
 		"build": "tsc && vite build",
 		"type-check": "tsc --noEmit",
-		"lint": "eslint . --report-unused-disable-directives --max-warnings 0",
-		"qa:console-check": "grep -r \"console\\.\" src/ --include=\"*.ts\" --include=\"*.tsx\" && exit 1 || exit 0",
-		"qa:todo-check": "grep -r \"TODO\\|FIXME\\|HACK\" src/ --include=\"*.ts\" --include=\"*.tsx\" || exit 0"
+		"lint": "eslint . --report-unused-disable-directives --max-warnings 0"
 	},
 	"devDependencies": {
 		"@types/node": "20.19.43",

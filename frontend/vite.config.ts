@@ -1,6 +1,5 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import fs from 'fs';
 import path from 'path';
 import svgr from 'vite-plugin-svgr';
 
@@ -12,18 +11,12 @@ export default defineConfig({
 		svgr()
 	],
 	server: {
-		host: '0.0.0.0',
-		port: 443,
 		proxy: {
 			'/api': {
 				target: apiProxyTarget,
 				rewrite: path => path.replace(/^\/api(?=\/|$)/, '') || '/',
 			},
 		},
-		https: process.env.NODE_ENV !== 'production' && fs.existsSync('./certs/ssl_main.key') ? {
-			key: fs.readFileSync('./certs/ssl_main.key'),
-			cert: fs.readFileSync('./certs/ssl_main.crt'),
-		} : undefined
 	},
 	resolve: {
 		alias: {
