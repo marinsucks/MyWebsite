@@ -67,6 +67,9 @@ jobs:
     - name: Build the Cloudflare deployment and verify the Worker
       run: bash cloudflare/dev/build.sh
 
+    - name: Test production health checks
+      run: node --test e2e/production-health.test.mjs
+
   contact-e2e:
     name: Contact and navigation E2E
     runs-on: ubuntu-26.04

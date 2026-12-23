@@ -46,6 +46,8 @@ npm --prefix e2e test
 
 GitHub Actions runs the API, Pages build, Worker and browser tests. `Deployment checks` waits for Pages to serve the pushed commit and checks the home and contact pages on that environment's `DEPLOYMENT_URL`. Cloudflare's Git integration publishes the deployment.
 
+`Production health` checks the public pages, the Worker health endpoint and Turnstile rejection twice an hour on GitHub Actions' best-effort schedule. It can also be run manually from `main`. To check the delivery status of existing contact emails, configure `RESEND_MONITOR_API_KEY` in the GitHub `main` environment with a separate Resend key that can list sent emails.
+
 ### Image assets
 
 Homepage illustrations use checked-in WebP variants at 768px and 1536px. Keep the preload's `imagesizes` and `imagesrcset` consistent with `Home.tsx` to avoid duplicate downloads. The browser tests enforce a 260 KB budget for both homepage images on a 390px, 2x screen.

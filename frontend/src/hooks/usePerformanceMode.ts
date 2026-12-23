@@ -19,7 +19,8 @@ export const usePerformanceMode = () => {
       // Test de performance rapide
       const start = performance.now();
       for (let i = 0; i < 100000; i++) {
-        Math.random() * Math.random();
+        Math.random();
+        Math.random();
       }
       const end = performance.now();
       
