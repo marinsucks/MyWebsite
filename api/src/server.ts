@@ -14,6 +14,7 @@ process.once("SIGTERM", () => void shutdown("SIGTERM"));
 try {
 	await app.listen({ host: env.host, port: env.port });
 } catch (error) {
-	app.log.fatal({ error }, "Unable to start API");
+	const reason = error instanceof Error ? error.message.replace(/\s+/g, " ") : "unknown error";
+	app.log.fatal({ err: error }, `Startup failed: ${reason}`);
 	process.exitCode = 1;
 }

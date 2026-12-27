@@ -64,9 +64,14 @@ export const createContactEmailSender = ({
 					options,
 				);
 
+				if (error) {
+					const details = typeof error.statusCode === "number" ? ` (HTTP ${error.statusCode})` : "";
+					throw new ContactServiceUnavailableError(`Resend request failed${details}.`, { cause: error });
+				}
+
 				const notificationId = data?.data?.[0]?.id;
 				const confirmationId = data?.data?.[1]?.id;
-				if (!error && data?.data?.length === 2 &&
+				if (data?.data?.length === 2 &&
 					typeof notificationId === "string" && notificationId.length > 0 &&
 					typeof confirmationId === "string" && confirmationId.length > 0 &&
 					notificationId !== confirmationId) {
@@ -74,14 +79,13 @@ export const createContactEmailSender = ({
 				}
 
 				throw new ContactServiceUnavailableError(
-					"The email provider rejected the contact submission.",
-					{ cause: error },
+					"Resend returned incomplete or invalid delivery receipts.",
 				);
 			} catch (error) {
 				if (error instanceof ContactServiceUnavailableError) throw error;
 
 				throw new ContactServiceUnavailableError(
-					"The email provider is unreachable.",
+					"Resend is unreachable.",
 					{ cause: error },
 				);
 			}

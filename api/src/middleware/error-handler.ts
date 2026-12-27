@@ -5,6 +5,7 @@ import {
 	InvalidChallengeError,
 	InvalidContactPayloadError,
 } from "../services/contact.errors.js";
+import { markRequestFailureLogged, requestLabel } from "./request-logging.js";
 
 export const errorHandler = async (
 	error: FastifyError,
@@ -32,7 +33,8 @@ export const errorHandler = async (
 	}
 
 	if (error instanceof ContactServiceUnavailableError) {
-		request.log.error({ error }, "Contact service unavailable");
+		request.log.error(`${requestLabel(request)} → 503: ${error.message}`);
+		markRequestFailureLogged(reply);
 		await reply.code(503).send({
 			error: {
 				code: "CONTACT_UNAVAILABLE",
@@ -49,7 +51,8 @@ export const errorHandler = async (
 	const statusCode = isClientError ? error.statusCode ?? 400 : 500;
 
 	if (!isClientError) {
-		request.log.error({ error }, "Unhandled API error");
+		request.log.error({ err: error }, `${requestLabel(request)} → ${statusCode}: Unhandled ${error.name}`);
+		markRequestFailureLogged(reply);
 	}
 
 	await reply.code(statusCode).send({
