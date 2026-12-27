@@ -8,7 +8,7 @@ My personal portfolio uses React, TypeScript, Tailwind CSS and React Router. It 
 nvm install
 nvm use
 make dev-setup
-make dev
+npm run dev # Or make dev
 ```
 
 Open `http://localhost:5173`. Vite forwards `/api/*` to Fastify on `127.0.0.1:4000`. You can also start each process separately with `make dev-frontend` and `make dev-api`.

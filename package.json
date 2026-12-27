@@ -1,0 +1,7 @@
+{
+	"name": "mywebsite",
+	"private": true,
+	"scripts": {
+		"dev": "make dev"
+	}
+}
