@@ -6,19 +6,18 @@
 	},
 	"statements": {
 		"work": {
-			"title": "I build things that actually run.",
-			"subtitle": "I like being responsible for what happens after <git>git push</git>.",
-			"cta": "See what runs"
+			"title": "I handle everything after <git>git push</git>",
+			"subtitle": "Infra, CI/CD, security and everything in between",
+			"cta": "See my works"
 		},
     "about": {
-      "title": "There's more here than a résumé",
-      "subtitle": "Code takes up a fair bit of my life, but there's a lot more going on besides that.",
+      "title": "My life is not just about work",
+      "subtitle": "Code takes up a fair bit, but there's a lot more going on besides that!",
       "cta": "See the rest"
     },
     "contact": {
-      "eyebrow": "Let's work together",
-      "title": "Need someone to own what happens after git push?",
-      "subtitle": "DevOps first, full-stack whenever the product needs it.",
+      "title": "A question? A project? Or just curious?",
+      "subtitle": "DevOps first, full-stack when needed, always available :)",
       "cta": "Get in touch"
     }
   }

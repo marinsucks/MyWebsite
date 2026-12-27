@@ -11,8 +11,10 @@ import workingSpriteSmall from "@assets/sprites/working-768.webp";
 // Use srcSet without src: React 18 resets src on mount and can refetch a completed preload.
 const spriteSizes = "(min-width: 1024px) 660px, (min-width: 640px) 840px, calc(110vw - 53px)";
 
+const monoHeadingClassName = "font-mono font-bold";
+
 interface StatementProps {
-	title: string;
+	title: React.ReactNode;
 	subtitle: React.ReactNode;
 	align?: "left" | "right";
 	compactTopOnMobile?: boolean;
@@ -76,7 +78,7 @@ const Home: React.FC = () => {
 	return (
 		<Section className="py-20 sm:py-28">
 				<div className="items-start text-left">
-					<h3 className="p-2 font-mono text-4xl font-bold text-accent sm:text-5xl md:text-6xl">
+					<h3 className={`p-2 text-4xl text-accent sm:text-5xl md:text-6xl ${monoHeadingClassName}`}>
 						{t("greeting")}
 					</h3>
 					<h1 className="max-w-5xl p-2 font-title text-6xl font-extrabold tracking-tight text-text sm:text-7xl md:text-8xl">
@@ -110,7 +112,17 @@ const Home: React.FC = () => {
 						</Link>
 
 						<Statement
-							title={t("statements.work.title")}
+							title={(
+								<Trans
+									i18nKey="statements.work.title"
+									ns="home"
+									components={{
+										git: (
+											<code className={`whitespace-nowrap tracking-normal [.dark_&]:text-white ${monoHeadingClassName}`} />
+										),
+									}}
+								/>
+							)}
 							subtitle={(
 								<Trans
 									i18nKey="statements.work.subtitle"
@@ -169,10 +181,7 @@ const Home: React.FC = () => {
 						to="/contact"
 						className="group my-8 rounded-2xl border-2 border-accent/70 bg-accent/[0.04] px-6 py-10 transition-all duration-300 hover:border-accent hover:bg-accent/10 hover:shadow-[0_0_28px_rgb(from_var(--accent)_r_g_b_/_0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-background sm:my-12 sm:px-10 sm:py-14 lg:px-14 lg:py-16"
 					>
-						<p className="font-mono text-sm font-semibold uppercase tracking-widest text-accent sm:text-base">
-							{t("statements.contact.eyebrow")}
-						</p>
-						<div className="mt-5 flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-end lg:gap-12">
+						<div className="flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-end lg:gap-12">
 							<div>
 								<h2 className="max-w-4xl font-title text-4xl font-extrabold leading-tight tracking-tight text-text sm:text-5xl lg:text-6xl">
 									{t("statements.contact.title")}

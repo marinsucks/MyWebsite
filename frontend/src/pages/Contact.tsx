@@ -119,10 +119,7 @@ const Contact: React.FC = () => {
 		<Section className="pb-16 pt-12 sm:pb-24 sm:pt-16 lg:pb-8">
 			<div className="mx-auto grid w-full max-w-6xl gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:gap-16">
 				<div className="lg:pt-8">
-					<p className="font-mono text-sm font-semibold uppercase tracking-widest text-accent">
-						{t("eyebrow")}
-					</p>
-					<h1 className="mt-4 font-title text-5xl font-extrabold leading-tight tracking-tight text-text sm:text-6xl">
+					<h1 className="font-title text-5xl font-extrabold leading-tight tracking-tight text-text sm:text-6xl">
 						{t("title")}
 					</h1>
 					<p className="mt-6 max-w-xl text-lg leading-relaxed text-primary">

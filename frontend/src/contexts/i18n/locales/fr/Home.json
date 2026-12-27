@@ -1,24 +1,23 @@
 {
   "greeting": "Hello world!",
-  "name": "Je suis Marin Becker.",
+  "name": "Je suis Marin Becker ✌️",
   "description": {
     "role": "DevOps à tout faire"
   },
   "statements": {
     "work": {
-      "title": "Je construis des choses qui tournent vraiment",
-      "subtitle": "J'aime être responsable de ce qui se passe après <git>git push</git>.",
-      "cta": "Voir ce qui tourne"
+      "title": "Je gère tout ce qui se passe après <git>git push</git>",
+      "subtitle": "Infra, CI/CD, sécurité et tout le reste",
+      "cta": "Voir mes travaux"
     },
     "about": {
-      "title": "Il y a plus ici que sur un CV",
-      "subtitle": "Le code prend pas mal de place dans ma vie, mais il y a beaucoup d'autres choses à côté.",
+      "title": "Ma vie ne se résume pas qu'au travail",
+      "subtitle": "Le code prend pas mal de place, mais je fais beaucoup d'autres choses à côté !",
       "cta": "Voir le reste"
     },
     "contact": {
-      "eyebrow": "Travaillons ensemble",
-      "title": "Besoin de quelqu’un pour gérer ce qui se passe après git push ?",
-      "subtitle": "DevOps avant tout, full-stack quand le produit en a besoin.",
+      "title": "Une question ? Un projet ? Ou simplement curieux ?",
+      "subtitle": "DevOps avant tout, full-stack si besoin, toujours disponible :)",
       "cta": "Me contacter"
     }
   }
