@@ -25,11 +25,11 @@
       "organization": "Finovox",
       "period": "Jul. 2025 — present",
       "tags": {
-        "technical": ["Kubernetes", "GCP", "Python"],
-        "thematical": ["DevOps", "Full-stack", "MLOps"]
+        "technical": ["Google Cloud", "Kubernetes", "GitHub Actions", "MCP"],
+        "thematical": ["DevOps", "MLOps"]
       },
-      "summary": "Finovox is an AI-powered document fraud detection SaaS. Since 2025, I maintain its infrastructure, develop the CI/CD pipeline and administer its security.",
-      "description": "Production scope across Kubernetes, cloud infrastructure, backend contracts, validation tooling, and developer workflows.",
+      "summary": "I work on the platform Finovox uses to help businesses detect document fraud.",
+      "description": "My work covers Google Cloud architecture and operations, AI integrations, releases, and data protection.",
       "link": "https://finovox.com",
       "milestones": [
         {
@@ -41,31 +41,26 @@
           "title": "DevOps / Data Engineer internship"
         }
       ],
-      "tasksTitle": "What I've done in production",
+      "tasksTitle": "Selected contributions",
       "tasks": [
         {
-          "title": "GPU inference platform — OCR & LLM",
-          "summary": "Designed and operated decoupled inference services with multi-cluster Kubernetes, routing, queues, autoscaling, observability, load testing, and cost optimization.",
+          "title": "Infrastructure",
+          "summary": "I design, deploy, and maintain Finovox’s entire Google Cloud project across development and production, including networking, Kubernetes clusters, and on-demand test environments.",
           "link": null
         },
         {
-          "title": "Developer experience and CI/CD",
-          "summary": "Built internal tools to track validation and deployments, surface QA in pull requests, and make build, merge, and delivery workflows more reliable.",
+          "title": "AI agents and inference",
+          "summary": "Manage Claude and ChatGPT connections and plugins. Built MCP connectors to bring the team’s tools into ChatGPT alongside native plugins. Connected the app to a self-hosted open-source AI service via Vertex AI.",
           "link": null
         },
         {
-          "title": "Technical and product documentation",
-          "summary": "Set up developer and product documentation with Docusaurus: generated API references, onboarding paths, improved search, and content adapted for different audiences.",
+          "title": "CI/CD and monitoring",
+          "summary": "Automated testing and releases with GitHub Actions. Built a dashboard to track deployments, view test results, and spot outages at external providers.",
           "link": null
         },
         {
-          "title": "Document analysis and business rules",
-          "summary": "Built compliance, data extraction, and document classification rules, backed by validation datasets and end-to-end scenarios to avoid regressions.",
-          "link": null
-        },
-        {
-          "title": "APIs and service contracts",
-          "summary": "Progressively modernized routes with OpenAPI and Pydantic, shared typed contracts across backend and frontend, systematic request validation, and integration tests.",
+          "title": "Security",
+          "summary": "Strengthened document protection after an audit and secured production access. Centralized credentials with Doppler and added checks on network traffic and software provenance.",
           "link": null
         }
       ]

@@ -120,7 +120,7 @@ const WorkProjects: React.FC<{ projects: Project[] }> = ({ projects }) => {
                         href={project.link}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="block"
+                        className="block text-accent"
                         aria-label={t("accessibility.viewProject", { title: project.title })}
                     >
                         {card}

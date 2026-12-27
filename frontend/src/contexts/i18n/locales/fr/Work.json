@@ -26,18 +26,18 @@
       "period": "Juil. 2025 — aujourd'hui",
       "tags": {
         "technical": [
+          "Google Cloud",
           "Kubernetes",
-          "GCP",
-          "Python"
+          "GitHub Actions",
+          "MCP"
         ],
         "thematical": [
           "DevOps",
-          "Full-stack",
           "MLOps"
         ]
       },
-      "summary": "Finovox est un SaaS spécialisé dans la détection de fraude par IA. Depuis 2025, j'en maintiens l'infrastructure, développe les pipelines CI/CD et assure la sécurité.",
-      "description": "Périmètre de production couvrant Kubernetes, l’infrastructure cloud, les contrats backend, les outils de validation et les workflows développeur.",
+      "summary": "Je fais évoluer la plateforme de Finovox, qui aide les entreprises à détecter la fraude documentaire.",
+      "description": "Mon travail couvre l’architecture et l’exploitation de Google Cloud, les intégrations IA, les mises en production et la protection des données.",
       "link": "https://finovox.com",
       "milestones": [
         {
@@ -49,31 +49,26 @@
           "title": "Stage DevOps / Data Engineer"
         }
       ],
-      "tasksTitle": "Ce que j'ai fait en production",
+      "tasksTitle": "Mes réalisations",
       "tasks": [
         {
-          "title": "Plateforme d'inférence GPU — OCR & LLM",
-          "summary": "Conception et exploitation de services d'inférence découplés : Kubernetes multi-cluster, routage, files d'attente, autoscaling, observabilité, tests de charge et optimisation des coûts.",
+          "title": "Infrastructure",
+          "summary": "Je conçois, déploie et maintiens l’ensemble du projet Google Cloud de Finovox, du développement à la production. Cela couvre le réseau, les clusters Kubernetes et les environnements de test à la demande.",
           "link": null
         },
         {
-          "title": "Expérience développeur et CI/CD",
-          "summary": "Création d'outils internes pour suivre les validations et les déploiements, intégrer la QA aux pull requests et fiabiliser les workflows de build, de merge et de livraison.",
+          "title": "Agents IA et inférence",
+          "summary": "Gestion des connexions et plugins de Claude et ChatGPT. Connecteurs MCP pour réunir les outils métier dans ChatGPT avec ses plugins natifs. Connexion de l’app à un service d’IA open source auto-hébergé via Vertex AI.",
           "link": null
         },
         {
-          "title": "Documentation technique et produit",
-          "summary": "Mise en place avec Docusaurus d'une documentation développeur et produit : référence API générée, parcours d'onboarding, recherche améliorée et contenus adaptés à différents publics.",
+          "title": "CI/CD et supervision",
+          "summary": "Tests et mises en production automatisés avec GitHub Actions. Un tableau de bord permet de suivre les versions déployées, les résultats des tests et les pannes chez les fournisseurs externes.",
           "link": null
         },
         {
-          "title": "Analyse documentaire et règles métier",
-          "summary": "Développement de règles de conformité, d'extraction de données et de classification de documents, avec des jeux de validation et des scénarios de bout en bout pour éviter les régressions.",
-          "link": null
-        },
-        {
-          "title": "API et contrats entre services",
-          "summary": "Modernisation progressive des routes avec OpenAPI et Pydantic, contrats typés partagés entre backend et frontend, validation systématique des requêtes et tests d'intégration.",
+          "title": "Sécurité",
+          "summary": "Protection des documents renforcée après un audit et sécurisation des accès à la production. Clés et identifiants centralisés avec Doppler, contrôles sur le trafic réseau et la provenance des logiciels déployés.",
           "link": null
         }
       ]
